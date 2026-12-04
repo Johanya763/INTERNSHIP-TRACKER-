@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internship Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --surface2: #f1f0ec;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1918;
+    --text2: #5a5955;
+    --text3: #9a9892;
+    --accent: #4a3fc0;
+    --accent-light: #eeedfe;
+    --accent-text: #3c3489;
+    --green: #1d9e75;
+    --green-bg: #e1f5ee;
+    --green-text: #085041;
+    --amber: #ba7517;
+    --amber-bg: #faeeda;
+    --amber-text: #633806;
+    --red: #a32d2d;
+    --red-bg: #fcebeb;
+    --red-text: #501313;
+    --blue: #185fa5;
+    --blue-bg: #e6f1fb;
+    --blue-text: #0c447c;
+    --coral: #993c1d;
+    --coral-bg: #faece7;
+    --coral-text: #4a1b0c;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  [data-theme="dark"] {
+    --bg: #111110;
+    --surface: #1c1c1a;
+    --surface2: #252522;
+    --border: rgba(255,255,255,0.1);
+    --border2: rgba(255,255,255,0.18);
+    --text: #f1f0ec;
+    --text2: #b4b2a9;
+    --text3: #666460;
+    --accent: #7f77dd;
+    --accent-light: #26215c;
+    --accent-text: #afa9ec;
+    --green: #5dcaa5;
+    --green-bg: #04342c;
+    --green-text: #9fe1cb;
+    --amber: #ef9f27;
+    --amber-bg: #412402;
+    --amber-text: #fac775;
+    --red: #e24b4a;
+    --red-bg: #501313;
+    --red-text: #f7c1c1;
+    --blue: #378add;
+    --blue-bg: #042c53;
+    --blue-text: #b5d4f4;
+    --coral: #d85a30;
+    --coral-bg: #4a1b0c;
+    --coral-text: #f5c4b3;
+    --shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.2s, color 0.2s; }
+  a { color: var(--accent); text-decoration: none; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 0.5px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; transition: transform 0.25s; }
+  .main { margin-left: 220px; flex: 1; min-height: 100vh; }
+  .topbar { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 0 1.5rem; height: 56px; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 50; }
+  .content { padding: 1.5rem; }
+
+  /* Sidebar */
+  .sidebar-logo { padding: 1.25rem 1rem 1rem; font-size: 15px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--border); }
+  .sidebar-logo i { color: var(--accent); font-size: 22px; }
+  .nav-section { padding: 1rem 0.75rem 0.25rem; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); font-weight: 500; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: var(--radius-sm); margin: 1px 6px; cursor: pointer; color: var(--text2); font-size: 14px; transition: background 0.12s, color 0.12s; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .nav-item i { font-size: 17px; }
+  .sidebar-bottom { margin-top: auto; padding: 1rem; border-top: 0.5px solid var(--border); }
+  .user-chip { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: var(--radius-sm); cursor: pointer; }
+  .user-chip:hover { background: var(--surface2); }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+  .user-chip .info { font-size: 13px; font-weight: 500; color: var(--text); }
+  .user-chip .role { font-size: 11px; color: var(--text3); }
+
+  /* Topbar */
+  .topbar-title { font-size: 16px; font-weight: 600; flex: 1; }
+  .topbar-search { flex: 1; max-width: 320px; position: relative; }
+  .topbar-search input { width: 100%; padding: 7px 12px 7px 34px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); font-size: 13px; outline: none; }
+  .topbar-search input:focus { border-color: var(--accent); }
+  .topbar-search i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 16px; }
+  .icon-btn { width: 34px; height: 34px; border-radius: var(--radius-sm); border: 0.5px solid var(--border); background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text2); transition: background 0.12s; }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+  .hamburger { display: none; }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .stat-label { font-size: 12px; color: var(--text3); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+  .stat-value { font-size: 28px; font-weight: 600; color: var(--text); }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* Status badges */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-applied { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-interview { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-assessment { background: var(--accent-light); color: var(--accent-text); }
+  .badge-offer { background: var(--green-bg); color: var(--green-text); }
+  .badge-rejected { background: var(--red-bg); color: var(--red-text); }
+  .badge-bookmarked { background: var(--coral-bg); color: var(--coral-text); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-sm); border: 0.5px solid var(--border2); background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; transition: background 0.12s; font-weight: 500; white-space: nowrap; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-text); border-color: var(--accent-text); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { background: var(--red-bg); color: var(--red-text); border-color: transparent; }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 14px; text-align: left; font-weight: 500; color: var(--text3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 0.5px solid var(--border); background: var(--surface2); white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 0.5px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .table-actions { display: flex; gap: 4px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 500; display: none; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal-header { padding: 1.25rem 1.25rem 0; display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .modal-body { padding: 1rem 1.25rem 1.25rem; }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.span2 { grid-column: span 2; }
+  label { font-size: 12px; font-weight: 500; color: var(--text2); }
+  input, select, textarea { padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px; outline: none; width: 100%; font-family: inherit; transition: border-color 0.15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* Filters bar */
+  .filters-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  .filter-chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; border: 0.5px solid var(--border); background: var(--surface); cursor: pointer; color: var(--text2); font-weight: 500; transition: background 0.12s, color 0.12s; }
+  .filter-chip.active, .filter-chip:hover { background: var(--accent-light); color: var(--accent); border-color: transparent; }
+
+  /* Calendar */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 4px; }
+  .cal-day-name { font-size: 11px; color: var(--text3); text-align: center; padding: 4px 0; font-weight: 500; }
+  .cal-day { min-height: 70px; border: 0.5px solid var(--border); border-radius: 6px; padding: 5px; background: var(--surface); }
+  .cal-day.other-month { background: var(--surface2); opacity: 0.5; }
+  .cal-day.today { border-color: var(--accent); }
+  .cal-date { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 3px; }
+  .cal-event { font-size: 10px; padding: 2px 5px; border-radius: 3px; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-event.deadline { background: var(--red-bg); color: var(--red-text); }
+  .cal-event.interview { background: var(--amber-bg); color: var(--amber-text); }
+
+  /* Profile */
+  .profile-hero { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .profile-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+  .skill-tag { display: inline-flex; padding: 4px 10px; border-radius: 20px; background: var(--accent-light); color: var(--accent-text); font-size: 12px; font-weight: 500; margin: 3px; }
+  .progress-bar { height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s; }
+
+  /* Notifications */
+  .notif-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); position: absolute; top: 6px; right: 6px; }
+  .notif-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; }
+  .notif-content { flex: 1; }
+  .notif-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .notif-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* Section headers */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .section-title { font-size: 15px; font-weight: 600; }
+
+  /* Page header */
+  .page-header { margin-bottom: 1.5rem; }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+  .page-subtitle { font-size: 14px; color: var(--text2); margin-top: 3px; }
+
+  /* Auth screen */
+  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+  .auth-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 2rem; width: 100%; max-width: 380px; box-shadow: var(--shadow); }
+  .auth-logo { text-align: center; margin-bottom: 1.5rem; }
+  .auth-logo i { font-size: 36px; color: var(--accent); }
+  .auth-logo h1 { font-size: 18px; font-weight: 700; margin-top: 6px; }
+  .auth-tab { display: flex; border-bottom: 0.5px solid var(--border); margin-bottom: 1.25rem; }
+  .auth-tab-item { flex: 1; text-align: center; padding: 10px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text3); border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .auth-tab-item.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Analytics */
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .analytics-grid .card.full { grid-column: span 2; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 3rem 1rem; }
+  .empty-state i { font-size: 42px; color: var(--text3); }
+  .empty-state h3 { margin-top: 12px; font-size: 15px; font-weight: 600; }
+  .empty-state p { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+  /* Bookmarks */
+  .bookmark-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; gap: 1rem; align-items: flex-start; }
+  .bookmark-company { width: 38px; height: 38px; border-radius: var(--radius-sm); background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--accent); flex-shrink: 0; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .hamburger { display: flex; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.span2 { grid-column: span 1; }
+    .analytics-grid { grid-template-columns: 1fr; }
+    .analytics-grid .card.full { grid-column: span 1; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .profile-hero { flex-direction: column; text-align: center; }
+    .topbar-search { display: none; }
+  }
+  .overlay-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 90; }
+  .overlay-bg.open { display: block; }
+
+  /* Toast */
+  .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); animation: slideIn 0.2s ease; min-width: 220px; }
+  .toast.success i { color: var(--green); }
+  .toast.error i { color: var(--red); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+  select option { background: var(--surface); color: var(--text); }
+
+  .chart-wrap { position: relative; width: 100%; }
+
+  .overdue { color: var(--red); font-weight: 500; }
+  .upcoming { color: var(--amber); font-weight: 500; }
+
+  .sortable { cursor: pointer; user-select: none; }
+  .sortable:hover { color: var(--text); }
+
+  .company-logo { width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+
+  .ai-insight { background: linear-gradient(135deg, var(--accent-light), var(--blue-bg)); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  [data-theme="dark"] .ai-insight { background: var(--surface2); }
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <i class="ti ti-briefcase"></i>
+      <h1>Internship Tracker</h1>
+      <p style="font-size:13px;color:var(--text3);margin-top:4px;">Track every application, every opportunity</p>
+    </div>
+    <div class="auth-tab">
+      <div class="auth-tab-item active" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab-item" onclick="switchAuthTab('signup')">Sign Up</div>
+    </div>
+
+    <!-- Login Form -->
+    <div id="loginForm">
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="you@university.edu" value="demo@student.edu">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" value="password123">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="login()">
+        <i class="ti ti-login"></i> Sign In
+      </button>
+      <p style="text-align:center;font-size:12px;color:var(--text3);margin-top:12px;">Demo: demo@student.edu / password123</p>
+    </div>
+
+    <!-- Signup Form -->
+    <div id="signupForm" style="display:none;">
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="signupFirst" placeholder="Alex">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="signupLast" placeholder="Johnson">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Email</label>
+        <input type="email" id="signupEmail" placeholder="you@university.edu">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Password</label>
+        <input type="password" id="signupPassword" placeholder="Min. 8 characters">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="signup()">
+        <i class="ti ti-user-plus"></i> Create Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="overlay-bg" id="overlayBg" onclick="closeSidebar()"></div>
+
+<!-- App -->
+<div class="app" id="appShell" style="display:none;">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <i class="ti ti-briefcase"></i>
+      Internship Tracker
+    </div>
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="navTo('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</div>
+    <div class="nav-item" onclick="navTo('applications')"><i class="ti ti-list"></i> Applications</div>
+    <div class="nav-item" onclick="navTo('calendar')"><i class="ti ti-calendar"></i> Calendar</div>
+    <div class="nav-item" onclick="navTo('analytics')"><i class="ti ti-chart-bar"></i> Analytics</div>
+    <div class="nav-section">Extras</div>
+    <div class="nav-item" onclick="navTo('bookmarks')"><i class="ti ti-bookmark"></i> Bookmarks</div>
+    <div class="nav-item" onclick="navTo('profile')"><i class="ti ti-user"></i> Profile</div>
+    <div class="sidebar-bottom">
+      <div class="user-chip" onclick="logout()">
+        <div class="avatar" id="sidebarAvatar">AJ</div>
+        <div>
+          <div class="info" id="sidebarName">Alex Johnson</div>
+          <div class="role">Click to sign out</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="icon-btn hamburger" onclick="openSidebar()"><i class="ti ti-menu-2"></i></button>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-search">
+        <i class="ti ti-search"></i>
+        <input type="text" placeholder="Search companies, roles…" id="globalSearch" oninput="globalSearchFn(this.value)">
+      </div>
+      <div style="position:relative;">
+        <button class="icon-btn" onclick="navTo('applications')" title="Reminders"><i class="ti ti-bell"></i></button>
+        <div class="notif-dot" id="notifDot"></div>
+      </div>
+      <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle dark mode"><i class="ti ti-moon"></i></button>
+    </div>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div class="page-title">Good morning, <span id="dashGreetName">Alex</span> 👋</div>
+          <div class="page-subtitle">Here's your internship hunt at a glance.</div>
+        </div>
+
+        <!-- AI Insight -->
+        <div class="ai-insight" id="aiInsight">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <i class="ti ti-sparkles" style="color:var(--accent);font-size:18px;flex-shrink:0;margin-top:2px;"></i>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:3px;">AI Insight</div>
+              <div style="font-size:13px;color:var(--text2);" id="aiInsightText">Loading your personalized insight…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stat-grid" id="dashStats"></div>
+
+        <!-- Charts row -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+          <div class="card">
+            <div class="section-header"><div class="section-title">Applications by status</div></div>
+            <div class="chart-wrap" style="height:220px;"><canvas id="chartStatus" role="img" aria-label="Doughnut chart showing applications by status"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title">Activity over time</div></div>
+            <div class="chart-wrap" style="height:220px;"><canvas id="chartTimeline" role="img" aria-label="Line chart of applications over months"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent applications -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Recent applications</div>
+            <button class="btn btn-sm" onclick="navTo('applications')"><i class="ti ti-arrow-right"></i> View all</button>
+          </div>
+          <div id="dashRecent"></div>
+        </div>
+
+        <!-- Upcoming deadlines -->
+        <div class="card" style="margin-top:1rem;">
+          <div class="section-header">
+            <div class="section-title"><i class="ti ti-alert-circle" style="color:var(--red);vertical-align:-2px;"></i> Upcoming deadlines</div>
+          </div>
+          <div id="dashDeadlines"></div>
+        </div>
+      </div>
+
+      <!-- APPLICATIONS -->
+      <div class="page" id="page-applications">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div class="page-title">Applications</div>
+            <div class="page-subtitle">Manage all your internship applications</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> Export CSV</button>
+            <button class="btn btn-primary" onclick="openAddModal()"><i class="ti ti-plus"></i> Add Application</button>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <span style="font-size:12px;color:var(--text3);">Filter:</span>
+          <div class="filter-chip active" onclick="setFilter('all',this)">All</div>
+          <div class="filter-chip" onclick="setFilter('Applied',this)">Applied</div>
+          <div class="filter-chip" onclick="setFilter('Interview',this)">Interview</div>
+          <div class="filter-chip" onclick="setFilter('Assessment',this)">Assessment</div>
+          <div class="filter-chip" onclick="setFilter('Offer',this)">Offer</div>
+          <div class="filter-chip" onclick="setFilter('Rejected',this)">Rejected</div>
+          <select id="sortSelect" style="margin-left:auto;width:auto;" onchange="renderApplications()">
+            <option value="dateDesc">Newest first</option>
+            <option value="dateAsc">Oldest first</option>
+            <option value="deadline">By deadline</option>
+            <option value="company">Company A–Z</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th class="sortable" onclick="toggleSort('applicationDate')">Applied <i class="ti ti-arrows-sort" style="font-size:12px;"></i></th>
+                <th class="sortable" onclick="toggleSort('deadline')">Deadline <i class="ti ti-arrows-sort" style="font-size:12px;"></i></th>
+                <th>Location</th>
+                <th>Stipend</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="applicationsTable"></tbody>
+          </table>
+        </div>
+        <div id="applicationsEmpty" class="empty-state" style="display:none;">
+          <i class="ti ti-file-off"></i>
+          <h3>No applications yet</h3>
+          <p>Add your first internship application to get started.</p>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="openAddModal()"><i class="ti ti-plus"></i> Add Application</button>
+        </div>
+      </div>
+
+      <!-- CALENDAR -->
+      <div class="page" id="page-calendar">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div class="page-title">Calendar</div>
+            <div class="page-subtitle">Deadlines and interviews at a glance</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn" onclick="prevMonth()"><i class="ti ti-chevron-left"></i></button>
+            <span style="font-size:15px;font-weight:600;min-width:140px;text-align:center;" id="calMonthLabel"></span>
+            <button class="btn" onclick="nextMonth()"><i class="ti ti-chevron-right"></i></button>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:1rem;flex-wrap:wrap;">
+          <span style="display:flex;align-items:center;gap:5px;font-size:12px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--red-bg);border:1px solid var(--red);display:inline-block;"></span> Deadline</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:12px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--amber-bg);border:1px solid var(--amber);display:inline-block;"></span> Interview</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:12px;"><span style="width:10px;height:10px;border-radius:2px;border:1.5px solid var(--accent);display:inline-block;"></span> Today</span>
+        </div>
+        <div class="cal-header" id="calHeader"></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="page" id="page-analytics">
+        <div class="page-header">
+          <div class="page-title">Analytics</div>
+          <div class="page-subtitle">Deep dive into your application performance</div>
+        </div>
+        <div class="stat-grid" id="analyticsStats"></div>
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:1rem;">Status breakdown</div>
+            <div class="chart-wrap" style="height:240px;"><canvas id="chartAnalyticsPie" role="img" aria-label="Status breakdown pie chart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:1rem;">Top companies applied</div>
+            <div class="chart-wrap" style="height:240px;"><canvas id="chartCompanies" role="img" aria-label="Bar chart of top companies"></canvas></div>
+          </div>
+          <div class="card full">
+            <div class="section-title" style="margin-bottom:1rem;">Applications over time</div>
+            <div class="chart-wrap" style="height:220px;"><canvas id="chartTimelineFull" role="img" aria-label="Applications trend line chart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:1rem;">Application funnel</div>
+            <div id="funnelChart"></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:1rem;">Stipend distribution</div>
+            <div class="chart-wrap" style="height:200px;"><canvas id="chartStipend" role="img" aria-label="Stipend range bar chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKMARKS -->
+      <div class="page" id="page-bookmarks">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div class="page-title">Bookmarks</div>
+            <div class="page-subtitle">Saved opportunities to apply later</div>
+          </div>
+          <button class="btn btn-primary" onclick="openBookmarkModal()"><i class="ti ti-plus"></i> Bookmark</button>
+        </div>
+        <div id="bookmarksGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;"></div>
+        <div id="bookmarksEmpty" class="empty-state" style="display:none;">
+          <i class="ti ti-bookmark-off"></i>
+          <h3>No bookmarks yet</h3>
+          <p>Save interesting opportunities here for later.</p>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="page" id="page-profile">
+        <div class="page-header">
+          <div class="page-title">Profile</div>
+          <div class="page-subtitle">Your student information and preferences</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div>
+            <div class="card" style="margin-bottom:1rem;">
+              <div class="profile-hero">
+                <div class="profile-avatar" id="profileAvatar">AJ</div>
+                <div>
+                  <div style="font-size:18px;font-weight:700;" id="profileName">Alex Johnson</div>
+                  <div style="font-size:13px;color:var(--text2);margin-top:2px;" id="profileEmail">demo@student.edu</div>
+                  <div style="font-size:12px;color:var(--text3);margin-top:2px;" id="profileUniv">State University · CS'25</div>
+                </div>
+              </div>
+              <div style="border-top:0.5px solid var(--border);padding-top:1rem;">
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label>Full Name</label>
+                  <input type="text" id="pName" value="Alex Johnson">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label>University & Graduation Year</label>
+                  <input type="text" id="pUniv" value="State University · CS'25">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label>Career Interests</label>
+                  <input type="text" id="pInterests" value="Software Engineering, Machine Learning, Product">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label>Target Locations</label>
+                  <input type="text" id="pLocations" value="San Francisco, New York, Remote">
+                </div>
+                <button class="btn btn-primary" onclick="saveProfile()" style="margin-top:6px;"><i class="ti ti-device-floppy"></i> Save Profile</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="section-title" style="margin-bottom:12px;">Resume</div>
+              <div style="border:1.5px dashed var(--border2);border-radius:var(--radius);padding:1.5rem;text-align:center;cursor:pointer;" onclick="document.getElementById('resumeFile').click()">
+                <i class="ti ti-upload" style="font-size:24px;color:var(--text3);"></i>
+                <p style="font-size:13px;color:var(--text2);margin-top:6px;" id="resumeLabel">Click to upload resume (PDF)</p>
+              </div>
+              <input type="file" id="resumeFile" accept=".pdf" style="display:none" onchange="handleResumeUpload(this)">
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:1rem;">
+              <div class="section-title" style="margin-bottom:12px;">Skills</div>
+              <div id="skillsContainer"></div>
+              <div style="display:flex;gap:6px;margin-top:10px;">
+                <input type="text" id="newSkill" placeholder="Add a skill…" style="flex:1;">
+                <button class="btn" onclick="addSkill()"><i class="ti ti-plus"></i> Add</button>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:1rem;">
+              <div class="section-title" style="margin-bottom:12px;">Application progress</div>
+              <div id="profileProgress"></div>
+            </div>
+            <div class="card">
+              <div class="section-title" style="margin-bottom:12px;">Upcoming reminders</div>
+              <div id="profileReminders"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Add/Edit Application Modal -->
+<div class="modal-overlay" id="appModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Application</div>
+      <button class="icon-btn" onclick="closeModal('appModal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Company Name *</label>
+          <input type="text" id="fCompany" placeholder="Google, Meta, Amazon…">
+        </div>
+        <div class="form-group">
+          <label>Role / Position *</label>
+          <input type="text" id="fRole" placeholder="Software Engineering Intern">
+        </div>
+        <div class="form-group">
+          <label>Application Date</label>
+          <input type="date" id="fAppDate">
+        </div>
+        <div class="form-group">
+          <label>Deadline</label>
+          <input type="date" id="fDeadline">
+        </div>
+        <div class="form-group">
+          <label>Location</label>
+          <input type="text" id="fLocation" placeholder="San Francisco, Remote…">
+        </div>
+        <div class="form-group">
+          <label>Stipend / Salary</label>
+          <input type="text" id="fStipend" placeholder="e.g. $6000/month or ₹50,000">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="fStatus">
+            <option>Applied</option>
+            <option>Assessment</option>
+            <option>Interview</option>
+            <option>Offer</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Application Link</label>
+          <input type="url" id="fLink" placeholder="https://…">
+        </div>
+        <div class="form-group span2">
+          <label>Notes</label>
+          <textarea id="fNotes" placeholder="Recruiter name, interview format, anything useful…"></textarea>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:1rem;">
+        <button class="btn" onclick="closeModal('appModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveApplication()"><i class="ti ti-device-floppy"></i> Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bookmark Modal -->
+<div class="modal-overlay" id="bookmarkModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Bookmark Opportunity</div>
+      <button class="icon-btn" onclick="closeModal('bookmarkModal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Company *</label>
+          <input type="text" id="bCompany" placeholder="Company name">
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <input type="text" id="bRole" placeholder="Role / position">
+        </div>
+        <div class="form-group span2">
+          <label>Link</label>
+          <input type="url" id="bLink" placeholder="https://…">
+        </div>
+        <div class="form-group span2">
+          <label>Notes</label>
+          <textarea id="bNotes" placeholder="Why this is interesting…"></textarea>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:1rem;">
+        <button class="btn" onclick="closeModal('bookmarkModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveBookmark()"><i class="ti ti-bookmark"></i> Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ===== DATA ===== */
+let currentUser = null;
+let apps = [];
+let bookmarks = [];
+let skills = ['JavaScript', 'Python', 'React', 'Node.js', 'SQL'];
+let currentFilter = 'all';
+let editingId = null;
+let calYear, calMonth;
+let darkMode = false;
+let statusChart, timelineChart, analyticsPieChart, companiesChart, timelineFullChart, stipendChart;
+let profileData = {};
+
+const DEMO_USER = { email:'demo@student.edu', password:'password123', name:'Alex Johnson', initials:'AJ' };
+
+/* ===== SAMPLE DATA ===== */
+const sampleApps = [
+  { id:1, company:'Google', role:'Software Engineering Intern', applicationDate:'2025-01-10', deadline:'2025-02-15', location:'Mountain View, CA', stipend:'$9,000/mo', status:'Interview', link:'https://careers.google.com', notes:'Phone screen done. Onsite in Feb.' },
+  { id:2, company:'Meta', role:'Product Management Intern', applicationDate:'2025-01-08', deadline:'2025-02-01', location:'Menlo Park, CA', stipend:'$8,000/mo', status:'Applied', link:'', notes:'' },
+  { id:3, company:'Stripe', role:'Backend Engineering Intern', applicationDate:'2025-01-12', deadline:'2025-02-20', location:'Remote', stipend:'$7,500/mo', status:'Assessment', link:'https://stripe.com/jobs', notes:'Coding assessment sent.' },
+  { id:4, company:'Airbnb', role:'Design Intern', applicationDate:'2024-12-20', deadline:'2025-01-20', location:'San Francisco, CA', stipend:'$6,000/mo', status:'Rejected', link:'', notes:'Got a rejection after OA.' },
+  { id:5, company:'Microsoft', role:'Software Engineering Intern', applicationDate:'2025-01-05', deadline:'2025-03-01', location:'Redmond, WA', stipend:'$8,200/mo', status:'Offer', link:'', notes:'Offer received! Deadline to accept: March 5.' },
+  { id:6, company:'Netflix', role:'Data Engineering Intern', applicationDate:'2025-01-15', deadline:'2025-02-28', location:'Los Gatos, CA', stipend:'$9,500/mo', status:'Applied', link:'https://jobs.netflix.com', notes:'' },
+  { id:7, company:'Notion', role:'Software Engineering Intern', applicationDate:'2025-01-18', deadline:'2025-02-10', location:'Remote', stipend:'$6,500/mo', status:'Applied', link:'', notes:'' },
+  { id:8, company:'Figma', role:'Product Design Intern', applicationDate:'2025-01-20', deadline:'2025-03-15', location:'San Francisco, CA', stipend:'$7,000/mo', status:'Interview', link:'', notes:'Portfolio review scheduled.' },
+];
+
+const sampleBookmarks = [
+  { id:1, company:'OpenAI', role:'Research Intern', link:'https://openai.com/careers', notes:'High impact research opportunity' },
+  { id:2, company:'Anthropic', role:'Software Engineering Intern', link:'https://anthropic.com/careers', notes:'AI safety focused work' },
+];
+
+/* ===== UTILS ===== */
+function uid() { return Date.now() + Math.random().toString(36).slice(2); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(d) { if(!d) return '—'; const dt = new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function daysUntil(d) { if(!d) return null; const diff = new Date(d+'T00:00:00') - new Date(); return Math.ceil(diff/(1000*60*60*24)); }
+function statusClass(s) { return 'badge badge-'+s.toLowerCase(); }
+function save() { localStorage.setItem('it_apps_'+currentUser.email, JSON.stringify(apps)); localStorage.setItem('it_bm_'+currentUser.email, JSON.stringify(bookmarks)); localStorage.setItem('it_skills_'+currentUser.email, JSON.stringify(skills)); localStorage.setItem('it_profile_'+currentUser.email, JSON.stringify(profileData)); }
+function load() { apps = JSON.parse(localStorage.getItem('it_apps_'+currentUser.email)||'null') || sampleApps; bookmarks = JSON.parse(localStorage.getItem('it_bm_'+currentUser.email)||'null') || sampleBookmarks; skills = JSON.parse(localStorage.getItem('it_skills_'+currentUser.email)||'null') || ['JavaScript','Python','React','Node.js','SQL']; profileData = JSON.parse(localStorage.getItem('it_profile_'+currentUser.email)||'null') || {}; }
+
+function toast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = 'toast '+type;
+  t.innerHTML = `<i class="ti ti-${type==='success'?'check':'alert-circle'}"></i> ${msg}`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>t.remove(), 3200);
+}
+
+/* ===== AUTH ===== */
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab-item').forEach((el,i)=>el.classList.toggle('active', (tab==='login'&&i===0)||(tab==='signup'&&i===1)));
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('signupForm').style.display = tab==='signup'?'block':'none';
+}
+function login() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPassword').value;
+  if(email===DEMO_USER.email && pass===DEMO_USER.password) { currentUser=DEMO_USER; startApp(); return; }
+  const stored = JSON.parse(localStorage.getItem('it_user_'+email)||'null');
+  if(stored && stored.password===btoa(pass)) { currentUser=stored; startApp(); }
+  else toast('Invalid email or password.','error');
+}
+function signup() {
+  const first=document.getElementById('signupFirst').value.trim();
+  const last=document.getElementById('signupLast').value.trim();
+  const email=document.getElementById('signupEmail').value.trim();
+  const pass=document.getElementById('signupPassword').value;
+  if(!first||!email||!pass) { toast('Please fill in all required fields.','error'); return; }
+  if(pass.length<8) { toast('Password must be at least 8 characters.','error'); return; }
+  const user = { email, name: first+' '+last, initials:(first[0]+(last[0]||'')).toUpperCase(), password: btoa(pass) };
+  localStorage.setItem('it_user_'+email, JSON.stringify(user));
+  currentUser = user;
+  startApp();
+}
+function logout() { currentUser=null; document.getElementById('authScreen').style.display='flex'; document.getElementById('appShell').style.display='none'; toast('Signed out.'); }
+
+function startApp() {
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appShell').style.display='flex';
+  load();
+  updateUserUI();
+  navTo('dashboard');
+}
+function updateUserUI() {
+  const name = currentUser.name || 'User';
+  const initials = currentUser.initials || name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('sidebarAvatar').textContent = initials;
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('dashGreetName').textContent = name.split(' ')[0];
+  document.getElementById('profileAvatar').textContent = initials;
+  document.getElementById('profileName').textContent = name;
+  document.getElementById('profileEmail').textContent = currentUser.email;
+}
+
+/* ===== NAVIGATION ===== */
+const PAGE_TITLES = { dashboard:'Dashboard', applications:'Applications', calendar:'Calendar', analytics:'Analytics', bookmarks:'Bookmarks', profile:'Profile' };
+function navTo(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{ if(n.textContent.trim().toLowerCase().includes(page.split('-')[0])) n.classList.add('active'); });
+  document.getElementById('topbarTitle').textContent = PAGE_TITLES[page]||page;
+  closeSidebar();
+  if(page==='dashboard') renderDashboard();
+  if(page==='applications') renderApplications();
+  if(page==='calendar') renderCalendar();
+  if(page==='analytics') renderAnalytics();
+  if(page==='bookmarks') renderBookmarks();
+  if(page==='profile') renderProfile();
+}
+function openSidebar() { document.getElementById('sidebar').classList.add('open'); document.getElementById('overlayBg').classList.add('open'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlayBg').classList.remove('open'); }
+
+/* ===== THEME ===== */
+function toggleTheme() {
+  darkMode = !darkMode;
+  document.documentElement.setAttribute('data-theme', darkMode?'dark':'');
+  document.getElementById('themeBtn').innerHTML = darkMode ? '<i class="ti ti-sun"></i>' : '<i class="ti ti-moon"></i>';
+  setTimeout(()=>{ renderCharts(); }, 100);
+}
+
+/* ===== DASHBOARD ===== */
+function renderDashboard() {
+  const counts = { total:apps.length, Applied:0, Interview:0, Assessment:0, Offer:0, Rejected:0 };
+  apps.forEach(a=>{ if(counts[a.status]!==undefined) counts[a.status]++; });
+
+  const statDefs = [
+    { label:'Total', value:counts.total, icon:'ti-list', color:'accent' },
+    { label:'Applied', value:counts.Applied, icon:'ti-send', color:'blue' },
+    { label:'Interviews', value:counts.Interview, icon:'ti-users', color:'amber' },
+    { label:'Assessments', value:counts.Assessment, icon:'ti-clipboard-check', color:'accent' },
+    { label:'Offers', value:counts.Offer, icon:'ti-trophy', color:'green' },
+    { label:'Rejected', value:counts.Rejected, icon:'ti-x', color:'red' },
+  ];
+  document.getElementById('dashStats').innerHTML = statDefs.map(s=>`
+    <div class="stat-card">
+      <div class="stat-label"><i class="ti ${s.icon}" style="color:var(--${s.color});"></i> ${s.label}</div>
+      <div class="stat-value" style="color:var(--${s.color});">${s.value}</div>
+    </div>`).join('');
+
+  // AI insight
+  const rate = counts.total ? Math.round((counts.Interview+counts.Offer)/counts.total*100) : 0;
+  const insights = [
+    `Your response rate is <strong>${rate}%</strong> — keep applying to maintain momentum!`,
+    `You have <strong>${counts.Interview}</strong> active interview${counts.Interview!==1?'s':''} — great work getting noticed!`,
+    counts.Offer > 0 ? `🎉 You have <strong>${counts.Offer}</strong> offer${counts.Offer!==1?'s':''} — time to evaluate and decide!` : `Apply to more roles to increase your chances. Aim for 3–5 new applications per week.`,
+    `Your busiest month: <strong>${getBusiestMonth()}</strong>. Consistency is key!`,
+  ];
+  document.getElementById('aiInsightText').innerHTML = insights[Math.floor(Math.random()*insights.length)];
+
+  // Notification dot
+  const upcoming = apps.filter(a=>{ const d=daysUntil(a.deadline); return d!==null&&d>=0&&d<=7; });
+  document.getElementById('notifDot').style.display = upcoming.length ? 'block' : 'none';
+
+  // Recent
+  const recent = [...apps].sort((a,b)=>new Date(b.applicationDate)-new Date(a.applicationDate)).slice(0,5);
+  document.getElementById('dashRecent').innerHTML = recent.length ? `
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="padding:8px 0;color:var(--text3);font-size:11px;text-align:left;font-weight:500;border-bottom:0.5px solid var(--border);">Company</th>
+        <th style="padding:8px 0;color:var(--text3);font-size:11px;text-align:left;font-weight:500;border-bottom:0.5px solid var(--border);">Role</th>
+        <th style="padding:8px 0;color:var(--text3);font-size:11px;text-align:left;font-weight:500;border-bottom:0.5px solid var(--border);">Status</th>
+        <th style="padding:8px 0;color:var(--text3);font-size:11px;text-align:left;font-weight:500;border-bottom:0.5px solid var(--border);">Date</th>
+      </tr></thead>
+      <tbody>${recent.map(a=>`<tr>
+        <td style="padding:9px 0;border-bottom:0.5px solid var(--border);font-weight:500;">${a.company}</td>
+        <td style="padding:9px 0;border-bottom:0.5px solid var(--border);color:var(--text2);">${a.role}</td>
+        <td style="padding:9px 0;border-bottom:0.5px solid var(--border);"><span class="${statusClass(a.status)}">${a.status}</span></td>
+        <td style="padding:9px 0;border-bottom:0.5px solid var(--border);color:var(--text3);">${fmtDate(a.applicationDate)}</td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<p style="color:var(--text3);font-size:13px;">No applications yet.</p>';
+
+  // Deadlines
+  const deadlines = apps.filter(a=>a.deadline).map(a=>({...a, d:daysUntil(a.deadline)}))
+    .filter(a=>a.d!==null&&a.d>=-1).sort((a,b)=>a.d-b.d).slice(0,5);
+  document.getElementById('dashDeadlines').innerHTML = deadlines.length ? deadlines.map(a=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border);">
+      <div>
+        <span style="font-size:13px;font-weight:500;">${a.company}</span>
+        <span style="font-size:12px;color:var(--text3);margin-left:6px;">${a.role}</span>
+      </div>
+      <span style="font-size:12px;" class="${a.d<0?'overdue':a.d<=3?'upcoming':''}">${a.d<0?'Overdue by '+Math.abs(a.d)+'d':a.d===0?'Due today':'In '+a.d+' day'+(a.d!==1?'s':'')}</span>
+    </div>`).join('') : '<p style="font-size:13px;color:var(--text3);">No upcoming deadlines.</p>';
+
+  renderCharts();
+}
+
+function getBusiestMonth() {
+  const months = {}; apps.forEach(a=>{ if(a.applicationDate){const m=a.applicationDate.slice(0,7);months[m]=(months[m]||0)+1;} });
+  if(!Object.keys(months).length) return 'N/A';
+  const best = Object.entries(months).sort((a,b)=>b[1]-a[1])[0][0];
+  return new Date(best+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+
+function renderCharts() {
+  if(statusChart) statusChart.destroy();
+  if(timelineChart) timelineChart.destroy();
+
+  const statusColors = { Applied:'#378add', Interview:'#ef9f27', Assessment:'#7f77dd', Offer:'#1d9e75', Rejected:'#e24b4a' };
+  const counts = { Applied:0, Interview:0, Assessment:0, Offer:0, Rejected:0 };
+  apps.forEach(a=>{ if(counts[a.status]!==undefined) counts[a.status]++; });
+  const labels = Object.keys(counts).filter(k=>counts[k]>0);
+  const data = labels.map(k=>counts[k]);
+  const colors = labels.map(k=>statusColors[k]);
+
+  const ctx1 = document.getElementById('chartStatus');
+  if(ctx1) {
+    statusChart = new Chart(ctx1, {
+      type:'doughnut', data:{ labels, datasets:[{ data, backgroundColor:colors, borderWidth:0, hoverOffset:4 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, padding:12, usePointStyle:true, pointStyleWidth:8 } } }, cutout:'65%' }
+    });
+  }
+
+  // Timeline
+  const months = {}; const now = new Date();
+  for(let i=5;i>=0;i--){ const d=new Date(now); d.setMonth(d.getMonth()-i); const k=d.toISOString().slice(0,7); months[k]=0; }
+  apps.forEach(a=>{ if(a.applicationDate){ const k=a.applicationDate.slice(0,7); if(months[k]!==undefined) months[k]++; }});
+  const mLabels = Object.keys(months).map(k=>{const d=new Date(k+'-01');return d.toLocaleDateString('en-US',{month:'short'});});
+  const mData = Object.values(months);
+
+  const ctx2 = document.getElementById('chartTimeline');
+  if(ctx2) {
+    timelineChart = new Chart(ctx2, {
+      type:'line', data:{ labels:mLabels, datasets:[{ label:'Applications', data:mData, borderColor:'#7f77dd', backgroundColor:'rgba(127,119,221,0.1)', tension:0.4, pointRadius:4, pointBackgroundColor:'#7f77dd', fill:true }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true, ticks:{stepSize:1, font:{size:11}}, grid:{color:'rgba(128,128,128,0.1)'}}, x:{ticks:{font:{size:11}}, grid:{display:false}} } }
+    });
+  }
+}
+
+/* ===== APPLICATIONS ===== */
+function renderApplications() {
+  const filter = currentFilter;
+  const sort = document.getElementById('sortSelect')?.value || 'dateDesc';
+  let filtered = filter==='all' ? [...apps] : apps.filter(a=>a.status===filter);
+
+  if(sort==='dateDesc') filtered.sort((a,b)=>new Date(b.applicationDate)-new Date(a.applicationDate));
+  else if(sort==='dateAsc') filtered.sort((a,b)=>new Date(a.applicationDate)-new Date(b.applicationDate));
+  else if(sort==='deadline') filtered.sort((a,b)=>(a.deadline||'9999')-(b.deadline||'9999'));
+  else if(sort==='company') filtered.sort((a,b)=>a.company.localeCompare(b.company));
+
+  const tbody = document.getElementById('applicationsTable');
+  const empty = document.getElementById('applicationsEmpty');
+  if(!filtered.length) { if(tbody) tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  tbody.innerHTML = filtered.map(a=>{
+    const d = daysUntil(a.deadline);
+    const dl = a.deadline ? `<span class="${d<0?'overdue':d<=3?'upcoming':''}">${fmtDate(a.deadline)}</span>` : '—';
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="company-logo">${a.company[0]}</div><div><div style="font-weight:500;">${a.company}</div>${a.link?`<a href="${a.link}" target="_blank" style="font-size:11px;color:var(--text3);">View posting <i class="ti ti-external-link" style="font-size:10px;"></i></a>`:'<span style="font-size:11px;color:var(--text3);">No link</span>'}</div></div></td>
+      <td style="color:var(--text2);">${a.role}</td>
+      <td><span class="${statusClass(a.status)}">${a.status}</span></td>
+      <td style="color:var(--text3);">${fmtDate(a.applicationDate)}</td>
+      <td>${dl}</td>
+      <td style="color:var(--text3);">${a.location||'—'}</td>
+      <td style="color:var(--text2);">${a.stipend||'—'}</td>
+      <td><div class="table-actions">
+        <button class="icon-btn" onclick="editApp(${a.id})" title="Edit"><i class="ti ti-edit"></i></button>
+        <button class="icon-btn btn-danger" onclick="deleteApp(${a.id})" title="Delete"><i class="ti ti-trash"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderApplications();
+}
+
+function toggleSort(col) {
+  const sel = document.getElementById('sortSelect');
+  if(col==='applicationDate') sel.value = sel.value==='dateDesc'?'dateAsc':'dateDesc';
+  else if(col==='deadline') sel.value = 'deadline';
+  renderApplications();
+}
+
+function globalSearchFn(q) {
+  if(!q.trim()) { renderApplications(); return; }
+  const lq = q.toLowerCase();
+  const filtered = apps.filter(a=>a.company.toLowerCase().includes(lq)||a.role.toLowerCase().includes(lq)||(a.location||'').toLowerCase().includes(lq));
+  const tbody = document.getElementById('applicationsTable');
+  if(!tbody) return;
+  navTo('applications');
+  setTimeout(()=>{
+    tbody.innerHTML = filtered.map(a=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="company-logo">${a.company[0]}</div><b>${a.company}</b></div></td>
+      <td>${a.role}</td>
+      <td><span class="${statusClass(a.status)}">${a.status}</span></td>
+      <td>${fmtDate(a.applicationDate)}</td>
+      <td>${fmtDate(a.deadline)}</td>
+      <td>${a.location||'—'}</td>
+      <td>${a.stipend||'—'}</td>
+      <td><div class="table-actions"><button class="icon-btn" onclick="editApp(${a.id})"><i class="ti ti-edit"></i></button><button class="icon-btn" onclick="deleteApp(${a.id})"><i class="ti ti-trash"></i></button></div></td>
+    </tr>`).join('');
+  }, 50);
+}
+
+/* ===== CRUD ===== */
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add Application';
+  ['fCompany','fRole','fLocation','fStipend','fLink','fNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fAppDate').value = today();
+  document.getElementById('fDeadline').value = '';
+  document.getElementById('fStatus').value = 'Applied';
+  document.getElementById('appModal').classList.add('open');
+}
+
+function editApp(id) {
+  const a = apps.find(x=>x.id===id); if(!a) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit Application';
+  document.getElementById('fCompany').value = a.company;
+  document.getElementById('fRole').value = a.role;
+  document.getElementById('fAppDate').value = a.applicationDate;
+  document.getElementById('fDeadline').value = a.deadline||'';
+  document.getElementById('fLocation').value = a.location||'';
+  document.getElementById('fStipend').value = a.stipend||'';
+  document.getElementById('fStatus').value = a.status;
+  document.getElementById('fLink').value = a.link||'';
+  document.getElementById('fNotes').value = a.notes||'';
+  document.getElementById('appModal').classList.add('open');
+}
+
+function saveApplication() {
+  const company = document.getElementById('fCompany').value.trim();
+  const role = document.getElementById('fRole').value.trim();
+  if(!company||!role) { toast('Company and role are required.','error'); return; }
+  const entry = { id: editingId||Date.now(), company, role, applicationDate:document.getElementById('fAppDate').value, deadline:document.getElementById('fDeadline').value, location:document.getElementById('fLocation').value, stipend:document.getElementById('fStipend').value, status:document.getElementById('fStatus').value, link:document.getElementById('fLink').value, notes:document.getElementById('fNotes').value };
+  if(editingId) { const i=apps.findIndex(x=>x.id===editingId); apps[i]=entry; toast('Application updated!'); }
+  else { apps.unshift(entry); toast('Application added!'); }
+  save(); closeModal('appModal'); renderApplications();
+  if(document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+}
+
+function deleteApp(id) {
+  if(!confirm('Delete this application?')) return;
+  apps = apps.filter(a=>a.id!==id); save(); renderApplications(); toast('Deleted.');
+  if(document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ===== EXPORT ===== */
+function exportCSV() {
+  const header = 'Company,Role,Status,Applied,Deadline,Location,Stipend,Link,Notes';
+  const rows = apps.map(a=>[a.company,a.role,a.status,a.applicationDate,a.deadline||'',a.location||'',a.stipend||'',a.link||'',(a.notes||'').replace(/,/g,' ')].join(','));
+  const csv = [header,...rows].join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='internships.csv'; a.click();
+  toast('CSV exported!');
+}
+
+/* ===== CALENDAR ===== */
+const CAL_DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function initCal() { const n=new Date(); calYear=n.getFullYear(); calMonth=n.getMonth(); }
+function prevMonth() { calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function nextMonth() { calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+
+function renderCalendar() {
+  if(calYear===undefined) initCal();
+  const label = new Date(calYear,calMonth,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  document.getElementById('calMonthLabel').textContent = label;
+
+  document.getElementById('calHeader').innerHTML = CAL_DAYS.map(d=>`<div class="cal-day-name">${d}</div>`).join('');
+
+  const first = new Date(calYear,calMonth,1).getDay();
+  const daysInMonth = new Date(calYear,calMonth+1,0).getDate();
+  const daysInPrev = new Date(calYear,calMonth,0).getDate();
+  const todayStr = today();
+  const cells = [];
+
+  for(let i=0;i<first;i++) cells.push({day:daysInPrev-first+1+i,other:true});
+  for(let d=1;d<=daysInMonth;d++) cells.push({day:d,other:false});
+  while(cells.length%7!==0) { cells.push({day:cells.length-first-daysInMonth+1,other:true}); }
+
+  const getDateStr = (d,other) => {
+    let m=calMonth,y=calYear;
+    if(other&&d>15){m--;if(m<0){m=11;y--;}}
+    else if(other&&d<15){m++;if(m>11){m=0;y++;}}
+    return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  };
+
+  document.getElementById('calGrid').innerHTML = cells.map(cell=>{
+    const dateStr = getDateStr(cell.day,cell.other);
+    const isToday = dateStr===todayStr;
+    const deadlines = apps.filter(a=>a.deadline===dateStr);
+    const interviews = apps.filter(a=>a.status==='Interview'&&a.applicationDate===dateStr);
+    return `<div class="cal-day${cell.other?' other-month':''}${isToday?' today':''}">
+      <div class="cal-date">${cell.day}</div>
+      ${deadlines.map(a=>`<div class="cal-event deadline" title="${a.company} deadline">${a.company}</div>`).join('')}
+      ${interviews.map(a=>`<div class="cal-event interview" title="${a.company} interview">${a.company}</div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+/* ===== ANALYTICS ===== */
+function renderAnalytics() {
+  const counts = { Applied:0, Interview:0, Assessment:0, Offer:0, Rejected:0 };
+  apps.forEach(a=>{ if(counts[a.status]!==undefined) counts[a.status]++; });
+  const total = apps.length;
+  const responseRate = total ? Math.round((counts.Interview+counts.Offer)/total*100) : 0;
+  const offerRate = total ? Math.round(counts.Offer/total*100) : 0;
+
+  document.getElementById('analyticsStats').innerHTML = [
+    {label:'Total Applications',value:total,icon:'ti-list'},
+    {label:'Response Rate',value:responseRate+'%',icon:'ti-percentage'},
+    {label:'Offer Rate',value:offerRate+'%',icon:'ti-trophy'},
+    {label:'Active (not rejected)',value:total-counts.Rejected,icon:'ti-activity'},
+  ].map(s=>`<div class="stat-card"><div class="stat-label"><i class="ti ${s.icon}"></i> ${s.label}</div><div class="stat-value">${s.value}</div></div>`).join('');
+
+  // Funnel
+  const funnel = [
+    {label:'Applied', count:total, color:'var(--blue)'},
+    {label:'Assessed', count:counts.Assessment+counts.Interview+counts.Offer, color:'var(--accent)'},
+    {label:'Interviewed', count:counts.Interview+counts.Offer, color:'var(--amber)'},
+    {label:'Offered', count:counts.Offer, color:'var(--green)'},
+  ];
+  const maxFunnel = funnel[0].count||1;
+  document.getElementById('funnelChart').innerHTML = funnel.map(f=>`
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span style="color:var(--text2);">${f.label}</span><span style="font-weight:600;">${f.count}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(f.count/maxFunnel*100)}%;background:${f.color};"></div></div>
+    </div>`).join('');
+
+  destroyCharts();
+
+  const statusColors = ['#378add','#ef9f27','#7f77dd','#1d9e75','#e24b4a'];
+  const statusLabels = Object.keys(counts); const statusData = Object.values(counts);
+  const ctx1 = document.getElementById('chartAnalyticsPie');
+  if(ctx1) analyticsPieChart = new Chart(ctx1, { type:'pie', data:{ labels:statusLabels, datasets:[{data:statusData,backgroundColor:statusColors,borderWidth:0}]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:10,usePointStyle:true,pointStyleWidth:8}}}} });
+
+  // Top companies
+  const companyCounts = {}; apps.forEach(a=>{companyCounts[a.company]=(companyCounts[a.company]||0)+1;});
+  const topCompanies = Object.entries(companyCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const ctx2 = document.getElementById('chartCompanies');
+  if(ctx2) companiesChart = new Chart(ctx2, { type:'bar', data:{ labels:topCompanies.map(c=>c[0]), datasets:[{data:topCompanies.map(c=>c[1]),backgroundColor:'#7f77dd',borderRadius:4,borderWidth:0}]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}} });
+
+  // Timeline
+  const months = {}; const now = new Date();
+  for(let i=5;i>=0;i--){ const d=new Date(now); d.setMonth(d.getMonth()-i); const k=d.toISOString().slice(0,7); months[k]=0; }
+  apps.forEach(a=>{ if(a.applicationDate){ const k=a.applicationDate.slice(0,7); if(months[k]!==undefined) months[k]++; }});
+  const mLabels = Object.keys(months).map(k=>new Date(k+'-01').toLocaleDateString('en-US',{month:'short'}));
+  const ctx3 = document.getElementById('chartTimelineFull');
+  if(ctx3) timelineFullChart = new Chart(ctx3, { type:'line', data:{ labels:mLabels, datasets:[{label:'Applications',data:Object.values(months),borderColor:'#7f77dd',backgroundColor:'rgba(127,119,221,0.1)',tension:0.4,pointRadius:5,pointBackgroundColor:'#7f77dd',fill:true}]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}} });
+
+  // Stipend
+  const ranges = {'<2k':0,'2k–5k':0,'5k–8k':0,'8k–12k':0,'>12k':0};
+  apps.forEach(a=>{
+    const m=a.stipend?.match(/[\d,]+/);
+    if(!m) return;
+    const v=parseInt(m[0].replace(/,/g,''));
+    if(v<2000) ranges['<2k']++;
+    else if(v<5000) ranges['2k–5k']++;
+    else if(v<8000) ranges['5k–8k']++;
+    else if(v<12000) ranges['8k–12k']++;
+    else ranges['>12k']++;
+  });
+  const ctx4 = document.getElementById('chartStipend');
+  if(ctx4) stipendChart = new Chart(ctx4, { type:'bar', data:{ labels:Object.keys(ranges), datasets:[{data:Object.values(ranges),backgroundColor:'#1d9e75',borderRadius:4,borderWidth:0}]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}} });
+}
+
+function destroyCharts() {
+  [analyticsPieChart,companiesChart,timelineFullChart,stipendChart].forEach(c=>{if(c) c.destroy();});
+}
+
+/* ===== BOOKMARKS ===== */
+function renderBookmarks() {
+  const grid = document.getElementById('bookmarksGrid');
+  const empty = document.getElementById('bookmarksEmpty');
+  if(!bookmarks.length) { grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  grid.innerHTML = bookmarks.map(b=>`
+    <div class="bookmark-card">
+      <div class="bookmark-company">${b.company[0]}</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:600;">${b.company}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px;">${b.role||'Role not specified'}</div>
+        ${b.notes?`<div style="font-size:12px;color:var(--text3);margin-top:4px;">${b.notes}</div>`:''}
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          ${b.link?`<a href="${b.link}" target="_blank" class="btn btn-sm"><i class="ti ti-external-link"></i> View</a>`:''}
+          <button class="btn btn-sm btn-primary" onclick="convertBookmark(${b.id})"><i class="ti ti-send"></i> Apply</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteBookmark(${b.id})"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openBookmarkModal() { ['bCompany','bRole','bLink','bNotes'].forEach(id=>document.getElementById(id).value=''); document.getElementById('bookmarkModal').classList.add('open'); }
+function saveBookmark() {
+  const company = document.getElementById('bCompany').value.trim();
+  if(!company) { toast('Company name is required.','error'); return; }
+  bookmarks.unshift({ id:Date.now(), company, role:document.getElementById('bRole').value, link:document.getElementById('bLink').value, notes:document.getElementById('bNotes').value });
+  save(); closeModal('bookmarkModal'); renderBookmarks(); toast('Bookmarked!');
+}
+function deleteBookmark(id) { bookmarks=bookmarks.filter(b=>b.id!==id); save(); renderBookmarks(); toast('Bookmark removed.'); }
+function convertBookmark(id) {
+  const b = bookmarks.find(x=>x.id===id); if(!b) return;
+  editingId=null;
+  document.getElementById('fCompany').value=b.company;
+  document.getElementById('fRole').value=b.role||'';
+  document.getElementById('fLink').value=b.link||'';
+  document.getElementById('fNotes').value=b.notes||'';
+  document.getElementById('fAppDate').value=today();
+  document.getElementById('fDeadline').value='';
+  document.getElementById('fStatus').value='Applied';
+  document.getElementById('fLocation').value='';
+  document.getElementById('fStipend').value='';
+  document.getElementById('modalTitle').textContent='Add Application';
+  navTo('applications');
+  document.getElementById('appModal').classList.add('open');
+}
+
+/* ===== PROFILE ===== */
+function renderProfile() {
+  renderSkills();
+  // Progress
+  const counts = {Applied:0,Interview:0,Assessment:0,Offer:0,Rejected:0};
+  apps.forEach(a=>{if(counts[a.status]!==undefined)counts[a.status]++;});
+  const total=apps.length||1;
+  const bars = [{label:'Applied',count:counts.Applied,color:'var(--blue)'},{label:'Interviews',count:counts.Interview,color:'var(--amber)'},{label:'Offers',count:counts.Offer,color:'var(--green)'},{label:'Rejected',count:counts.Rejected,color:'var(--red)'}];
+  document.getElementById('profileProgress').innerHTML = bars.map(b=>`
+    <div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="color:var(--text2);">${b.label}</span><span style="font-weight:500;">${b.count}/${apps.length}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(b.count/total*100)}%;background:${b.color};"></div></div></div>`).join('');
+
+  // Reminders
+  const upcoming = apps.filter(a=>a.deadline).map(a=>({...a,d:daysUntil(a.deadline)})).filter(a=>a.d!==null&&a.d>=0&&a.d<=14).sort((a,b)=>a.d-b.d).slice(0,4);
+  document.getElementById('profileReminders').innerHTML = upcoming.length ? upcoming.map(a=>`
+    <div class="notif-item">
+      <div class="notif-icon" style="background:${a.d<=3?'var(--red-bg)':'var(--amber-bg)'};">
+        <i class="ti ti-bell" style="color:${a.d<=3?'var(--red)':'var(--amber)'};font-size:14px;"></i>
+      </div>
+      <div class="notif-content">
+        <div class="notif-title">${a.company} — ${a.role}</div>
+        <div class="notif-sub">Deadline ${a.d===0?'today':'in '+a.d+' day'+(a.d!==1?'s':'')}</div>
+      </div>
+    </div>`).join('') : '<p style="font-size:13px;color:var(--text3);">No upcoming deadlines in the next 14 days.</p>';
+}
+
+function renderSkills() {
+  document.getElementById('skillsContainer').innerHTML = skills.map((s,i)=>`<span class="skill-tag">${s} <span style="cursor:pointer;margin-left:4px;font-size:11px;" onclick="removeSkill(${i})">×</span></span>`).join('');
+}
+function addSkill() { const v=document.getElementById('newSkill').value.trim(); if(!v) return; skills.push(v); document.getElementById('newSkill').value=''; save(); renderSkills(); }
+function removeSkill(i) { skills.splice(i,1); save(); renderSkills(); }
+function saveProfile() {
+  profileData = { name:document.getElementById('pName').value, univ:document.getElementById('pUniv').value, interests:document.getElementById('pInterests').value, locations:document.getElementById('pLocations').value };
+  currentUser.name = profileData.name;
+  updateUserUI();
+  save(); toast('Profile saved!');
+}
+function handleResumeUpload(input) { if(input.files[0]) { document.getElementById('resumeLabel').textContent = '📄 '+input.files[0].name+' (uploaded)'; toast('Resume uploaded!'); } }
+
+/* ===== INIT ===== */
+initCal();
+</script>
+</body>
+</html>
